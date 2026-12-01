@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text;
+using AIVideoCreator.WPF.Models;
 
 namespace AIVideoCreator.WPF.Services
 {
@@ -24,9 +25,18 @@ namespace AIVideoCreator.WPF.Services
                     new { Title = title }
             );
 
-            response.EnsureSuccessStatusCode();
+            var result = await response.Content
+                .ReadFromJsonAsync<GenerateVideoResponse>();
 
-            return await response.Content.ReadAsStringAsync();
+            if(!response.IsSuccessStatusCode)
+            {
+                throw new HttpRequestException(
+
+                    result?.Message ?? "video generation failed."
+                );
+            }
+
+            return result?.Message ?? string.Empty;
 
         }
     }

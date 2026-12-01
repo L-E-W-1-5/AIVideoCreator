@@ -1,3 +1,6 @@
 <Solution>
+  <Project Path="AIVideoCreator.API/AIVideoCreator.API.csproj" />
+  <Project Path="AIVideoCreator.Infrastructure/AIVideoCreator.Infrastructure.csproj" />
   <Project Path="AIVideoCreator.WPF/AIVideoCreator.WPF.csproj" />
+  <Project Path="AIVideoCreatorCore/AIVideoCreator.Core.csproj" />
 </Solution>

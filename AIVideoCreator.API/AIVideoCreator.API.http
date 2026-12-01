@@ -1,0 +1,6 @@
+@AIVideoCreator.API_HostAddress = http://localhost:5107
+
+GET {{AIVideoCreator.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

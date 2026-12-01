@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using AIVideoCreator.WPF.Models;
 using AIVideoCreator.WPF.Services;
+using System.Net.Http;
 
 namespace AIVideoCreator.WPF.ViewModels
 {
@@ -69,7 +70,15 @@ namespace AIVideoCreator.WPF.ViewModels
 
         private async Task GenerateVideo()
         {
-            WelcomeMessage = await _videoService.GenerateVideo(VideoTitle);
+            try
+            {
+
+                WelcomeMessage = await _videoService.GenerateVideo(VideoTitle);
+            }
+            catch (HttpRequestException ex)
+            {
+                WelcomeMessage = ex.Message;
+            }
         }
 
         private bool CanGenerateVideo()
