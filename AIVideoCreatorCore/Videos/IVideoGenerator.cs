@@ -6,6 +6,9 @@ namespace AIVideoCreator.Core.Videos
 {
     public interface IVideoGenerator
     {
-        string Generate(string title);
+        Task<string> GenerateAsync(
+            string title,
+            CancellationToken cancellationToken
+            );
     }
 }

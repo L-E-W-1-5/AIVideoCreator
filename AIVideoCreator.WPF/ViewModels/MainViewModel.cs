@@ -9,6 +9,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using AIVideoCreator.WPF.Models;
 using AIVideoCreator.WPF.Services;
 using System.Net.Http;
+using AIVideoCreator.Core.Enums;
+
 
 namespace AIVideoCreator.WPF.ViewModels
 {
@@ -24,6 +26,15 @@ namespace AIVideoCreator.WPF.ViewModels
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(GenerateVideoCommand))]
         private string _videoTitle = string.Empty;
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(GenerateVideoCommand))]
+        private bool _isGenerating;
+
+        [ObservableProperty]
+        private GenerationStatus _generationStatus = GenerationStatus.Idle;
+
+
 
         partial void OnVideoTitleChanged(string value)
         {
@@ -45,15 +56,24 @@ namespace AIVideoCreator.WPF.ViewModels
 
         public RelayCommand RemoveProjectCommand { get; }
 
+        public RelayCommand CancelGenerationCommand { get; }
+
         public AsyncRelayCommand GenerateVideoCommand { get; }
 
         private int _counter = 1;
+
+        private CancellationTokenSource? _generationCancellationTokenSource;
+
+        
+
 
         private readonly IVideoService _videoService;
 
         public MainViewModel(IVideoService videoService)
         {
             _videoService = videoService;
+
+            CancelGenerationCommand = new RelayCommand(CancelGeneration);
 
             DashboardCommand = new RelayCommand(() =>
             {
@@ -67,23 +87,54 @@ namespace AIVideoCreator.WPF.ViewModels
             GenerateVideoCommand = new AsyncRelayCommand(GenerateVideo, CanGenerateVideo);
         }
 
+        private void CancelGeneration()
+        {
+            _generationCancellationTokenSource?.Cancel();
+        }
+
 
         private async Task GenerateVideo()
         {
+            _generationCancellationTokenSource = new CancellationTokenSource();
+
+            IsGenerating = true;
+
+            GenerationStatus = GenerationStatus.Generating;
+
             try
             {
+                WelcomeMessage = await _videoService.GenerateVideoAsync(
+                    VideoTitle,
+                    _generationCancellationTokenSource.Token
+                    );
 
-                WelcomeMessage = await _videoService.GenerateVideo(VideoTitle);
+                GenerationStatus = GenerationStatus.Completed;
+            }
+            catch (OperationCanceledException)
+            {
+                WelcomeMessage = "Video generation was cancelled.";
+
+                GenerationStatus = GenerationStatus.Cancelled;
             }
             catch (HttpRequestException ex)
             {
-                WelcomeMessage = ex.Message;
+                WelcomeMessage = $"Error: {ex.Message}";
+
+                GenerationStatus = GenerationStatus.Failed;
             }
+            finally
+            {
+                _generationCancellationTokenSource.Dispose();
+                _generationCancellationTokenSource = null;
+                IsGenerating = false;
+            }
+
         }
 
         private bool CanGenerateVideo()
         {
-            return !string.IsNullOrWhiteSpace(VideoTitle);
+            return !string.IsNullOrWhiteSpace(VideoTitle)
+                && !IsGenerating;
         }
 
         private void RemoveProject()

@@ -4,6 +4,9 @@ namespace AIVideoCreator.WPF.Services
 {
     public interface IVideoService
     {
-        Task<string> GenerateVideo(string title);
+        Task<string> GenerateVideoAsync(
+            string title,
+            CancellationToken cancellationToken
+            );
     }
 }

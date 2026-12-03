@@ -5,6 +5,8 @@ using AIVideoCreator.Infrastructure.Videos;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddProblemDetails();
+
 builder.Services.AddTransient<IVideoGenerator,DemoVideoGenerator>();
 
 builder.Services.AddTransient<GenerateVideoService>();
@@ -12,6 +14,8 @@ builder.Services.AddTransient<GenerateVideoService>();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -22,14 +26,19 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 
-app.MapPost("/api/videos", (
+app.MapPost("/api/videos", async (
     GenerateVideoRequest request, 
-    GenerateVideoService generateVideoService) =>
+    GenerateVideoService generateVideoService,
+    CancellationToken cancellationToken
+    ) =>
 {
     try
     {
 
-        var result = generateVideoService.Generate(request.Title);
+        var result = await generateVideoService.GenerateAsync(
+            request.Title,
+            cancellationToken
+            );
 
         return Results.Ok(new
         {
