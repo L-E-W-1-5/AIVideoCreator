@@ -26,7 +26,7 @@ namespace AIVideoCreator.Infrastructure.Generation
                 Guid generationId = await _generationJobQueue.DequeueJobAsync(
                     stoppingToken
                     );
-            })
+            }
         }
     }
 }
