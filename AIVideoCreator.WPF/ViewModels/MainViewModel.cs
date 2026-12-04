@@ -4,12 +4,12 @@ using System.Text;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Collections.ObjectModel;
+using System.Net;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using AIVideoCreator.WPF.Models;
 using AIVideoCreator.WPF.Services;
 using System.Net.Http;
-using AIVideoCreator.Core.Enums;
 
 
 namespace AIVideoCreator.WPF.ViewModels
@@ -32,7 +32,7 @@ namespace AIVideoCreator.WPF.ViewModels
         private bool _isGenerating;
 
         [ObservableProperty]
-        private GenerationStatus _generationStatus = GenerationStatus.Idle;
+        private GenerationStatus _generationStatus = AIVideoCreator.WPF.Models.GenerationStatus.Idle;
 
 
 
@@ -64,13 +64,13 @@ namespace AIVideoCreator.WPF.ViewModels
 
         private CancellationTokenSource? _generationCancellationTokenSource;
 
-        
-
-
         private readonly IVideoService _videoService;
+
+
 
         public MainViewModel(IVideoService videoService)
         {
+
             _videoService = videoService;
 
             CancelGenerationCommand = new RelayCommand(CancelGeneration);
@@ -85,16 +85,20 @@ namespace AIVideoCreator.WPF.ViewModels
             RemoveProjectCommand = new RelayCommand(RemoveProject, CanRemoveProject);
 
             GenerateVideoCommand = new AsyncRelayCommand(GenerateVideo, CanGenerateVideo);
+
         }
+
 
         private void CancelGeneration()
         {
+
             _generationCancellationTokenSource?.Cancel();
         }
 
 
         private async Task GenerateVideo()
         {
+
             _generationCancellationTokenSource = new CancellationTokenSource();
 
             IsGenerating = true;
@@ -103,42 +107,71 @@ namespace AIVideoCreator.WPF.ViewModels
 
             try
             {
-                WelcomeMessage = await _videoService.GenerateVideoAsync(
+
+                var result = await _videoService.GenerateVideoAsync(
                     VideoTitle,
                     _generationCancellationTokenSource.Token
                     );
 
+                WelcomeMessage = $"ID: {result.GenerationId}\n" +
+                                 $"Status: {result.Status}\n" +
+                                 $"Message: {result.Message}";
+
                 GenerationStatus = GenerationStatus.Completed;
+
             }
             catch (OperationCanceledException)
             {
+
                 WelcomeMessage = "Video generation was cancelled.";
 
                 GenerationStatus = GenerationStatus.Cancelled;
+
             }
             catch (HttpRequestException ex)
             {
-                WelcomeMessage = $"Error: {ex.Message}";
+
+                if(ex.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    WelcomeMessage = $"Invalid request: {ex.Message}";
+                }
+                else if (ex.StatusCode == HttpStatusCode.InternalServerError)
+                {
+                    WelcomeMessage = $"Something went wrong on the server. Please try again later";
+                }
+                else
+                {
+                    WelcomeMessage = $"Error: {ex.Message}";
+                }
 
                 GenerationStatus = GenerationStatus.Failed;
+
             }
             finally
             {
+
                 _generationCancellationTokenSource.Dispose();
+
                 _generationCancellationTokenSource = null;
+
                 IsGenerating = false;
+
             }
 
         }
 
+
         private bool CanGenerateVideo()
         {
+
             return !string.IsNullOrWhiteSpace(VideoTitle)
                 && !IsGenerating;
         }
 
+
         private void RemoveProject()
         {
+
             Projects.RemoveAt(Projects.Count - 1);
 
             _counter--;
@@ -148,13 +181,17 @@ namespace AIVideoCreator.WPF.ViewModels
             RemoveProjectCommand.NotifyCanExecuteChanged();
         }
 
+
         private bool CanRemoveProject()
         {
+
             return Projects.Count > 0;
         }
 
+
         private void AddProject()
         {
+
             Projects.Add(new Project { Name = $"New Project {_counter}" });
 
             _counter++;
@@ -164,8 +201,10 @@ namespace AIVideoCreator.WPF.ViewModels
             RemoveProjectCommand.NotifyCanExecuteChanged();
         }
 
+
         private bool CanAddProject()
         {
+
             return Projects.Count < 7;
         }
     

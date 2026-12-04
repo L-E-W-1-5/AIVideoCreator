@@ -7,7 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
 
-builder.Services.AddTransient<IVideoGenerator,DemoVideoGenerator>();
+builder.Services.AddTransient<IVideoGenerator, DemoVideoGenerator>();
 
 builder.Services.AddTransient<GenerateVideoService>();
 
@@ -32,6 +32,7 @@ app.MapPost("/api/videos", async (
     CancellationToken cancellationToken
     ) =>
 {
+
     try
     {
 
@@ -40,8 +41,10 @@ app.MapPost("/api/videos", async (
             cancellationToken
             );
 
-        return Results.Ok(new
+        return Results.Ok(new GenerateVideoResponse
         {
+            GenerationId = Guid.NewGuid(),
+            Status = "Completed.",
             Message = result
         });
 
@@ -49,10 +52,11 @@ app.MapPost("/api/videos", async (
     catch (ArgumentException ex)
     {
 
-        return Results.BadRequest(new
-        {
-            Message = ex.Message
-        });
+        return Results.Problem(
+            detail: ex.Message,
+            statusCode: StatusCodes.Status400BadRequest,
+            title: "Invalid Request."
+            );
     }
 
 });

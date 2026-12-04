@@ -15,7 +15,7 @@ namespace AIVideoCreator.Infrastructure.Videos
 
             await Task.Delay(10000, cancellationToken);
 
-            throw new Exception("error in this shitty code detected!");
+            //throw new Exception("error: bad code detected!");
 
             return $"Demo video generated: {title}";
         }

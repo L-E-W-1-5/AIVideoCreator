@@ -17,7 +17,7 @@ namespace AIVideoCreator.WPF.Services
             _httpClient = httpClient;
         }
 
-        public async Task<string> GenerateVideoAsync(
+        public async Task<GenerateVideoResponse> GenerateVideoAsync(
             string title,
             CancellationToken cancellationToken
             )
@@ -32,20 +32,20 @@ namespace AIVideoCreator.WPF.Services
             if(!response.IsSuccessStatusCode)
             {
                 var error = await response.Content
-                    .ReadFromJsonAsync<GenerateVideoResponse>(cancellationToken);
+                    .ReadFromJsonAsync<ApiProplemDetails>(cancellationToken);
 
                 throw new HttpRequestException(
 
-                    string.IsNullOrWhiteSpace(error?.Message)
-                        ? "Video generation failed."
-                        : error.Message
+                    error?.Detail ?? error?.Title ?? "Video generation failed.",
+                    null,
+                    response.StatusCode
                 );
             }
 
             var result = await response.Content
                 .ReadFromJsonAsync<GenerateVideoResponse>(cancellationToken);
 
-            return result?.Message ?? string.Empty;
+            return result ?? new GenerateVideoResponse();
 
         }
     }

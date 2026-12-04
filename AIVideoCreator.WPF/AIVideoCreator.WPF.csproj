@@ -24,8 +24,4 @@
     <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\AIVideoCreatorCore\AIVideoCreator.Core.csproj" />
-  </ItemGroup>
-
 </Project>

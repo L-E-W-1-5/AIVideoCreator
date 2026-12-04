@@ -2,14 +2,14 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace AIVideoCreator.Core.Enums
+namespace AIVideoCreator.Core.Models
 {
     public enum GenerationStatus
     {
-        Idle,
-        Generating,
+        Pending, 
+        Processing,
         Completed,
-        Cancelled,
-        Failed
+        Failed,
+        Cancelled
     }
 }
