@@ -1,4 +1,5 @@
-﻿using AIVideoCreator.Core.Models;
+﻿using AIVideoCreator.Core.Abstractions;
+using AIVideoCreator.Core.Models;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -8,7 +9,18 @@ namespace AIVideoCreator.Core.Services
     public class GenerationJobService
     {
 
-        public GenerationJob CreateJob(string title)
+        private readonly IGenerationJobRepository _repository;
+
+
+        public GenerationJobService(
+            IGenerationJobRepository repository
+            )
+        {
+            _repository = repository;
+        }
+
+
+        public async Task<GenerationJob> CreateJob(string title)
         {
 
             if (string.IsNullOrWhiteSpace(title))
@@ -28,7 +40,22 @@ namespace AIVideoCreator.Core.Services
                 CreatedAt = DateTime.UtcNow,
             };
 
+
+            await _repository.SaveAsync(job);
+
             return job;
+        }
+
+
+        public async Task<GenerationJob?> GetJobAsync(Guid generationId)
+        {
+            return await _repository.GetByIdAsync(generationId);
+        }
+
+
+        public async Task UpdateJobAsync(GenerationJob job)
+        {
+            await _repository.UpdateAsync(job);
         }
     }
 }

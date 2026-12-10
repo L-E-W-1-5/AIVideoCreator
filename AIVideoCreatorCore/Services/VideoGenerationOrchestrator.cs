@@ -3,6 +3,7 @@ using AIVideoCreator.Core.Models;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using AIVideoCreator.Core.Abstractions;
 
 namespace AIVideoCreator.Core.Services
 {
@@ -11,23 +12,26 @@ namespace AIVideoCreator.Core.Services
 
         private readonly GenerationJobService _generationJobService;
 
-        private readonly GenerateVideoService _generateVideoService;
+        private readonly IGenerationJobQueue _generationJobQueue;
+
 
         public VideoGenerationOrchestrator(
             GenerationJobService generationJobService,
-            GenerateVideoService generateVideoService
+            IGenerationJobQueue generationJobQueue
             )
         {
 
             _generationJobService = generationJobService;
 
-            _generateVideoService = generateVideoService;
+            _generationJobQueue = generationJobQueue;
         }
 
 
-        public GenerationJob StartGeneration(string title)
+        public async Task<GenerationJob> StartGeneration(string title)
         {
-            var job = _generationJobService.CreateJob(title);
+            var job = await _generationJobService.CreateJob(title);
+
+            await _generationJobQueue.QueueJobAsync(job.GenerationId);
 
             return job;
         }

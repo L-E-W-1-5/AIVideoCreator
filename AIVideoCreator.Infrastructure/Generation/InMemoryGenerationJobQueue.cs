@@ -11,15 +11,18 @@ namespace AIVideoCreator.Infrastructure.Generation
 
         private readonly Channel<Guid> _queue;
 
+
         public InMemoryGenerationJobQueue()
         {
             _queue = Channel.CreateUnbounded<Guid>();
         }
 
+
         public async Task QueueJobAsync(Guid generationId)
         {
             await _queue.Writer.WriteAsync(generationId);
         }
+
 
         public async Task<Guid> DequeueJobAsync(
             CancellationToken cancellationToken

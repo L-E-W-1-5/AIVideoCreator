@@ -1,15 +1,26 @@
 using AIVideoCreator.API.Models;
+using AIVideoCreator.Core.Services;
 using AIVideoCreator.Core.Videos;
+using AIVideoCreator.Infrastructure;
 using AIVideoCreator.Infrastructure.Videos;
 
 
 var builder = WebApplication.CreateBuilder(args);
 
+var connectionString = builder.Configuration
+    .GetConnectionString("DefaultConnection");
+
 builder.Services.AddProblemDetails();
 
-builder.Services.AddTransient<IVideoGenerator, DemoVideoGenerator>();
+builder.Services.AddInfrastructure(connectionString!);
+
+builder.Services.AddScoped<GenerationJobService>();
 
 builder.Services.AddTransient<GenerateVideoService>();
+
+builder.Services.AddScoped<VideoGenerationOrchestrator>();
+
+builder.Services.AddTransient<IVideoGenerator, DemoVideoGenerator>();
 
 builder.Services.AddOpenApi();
 
@@ -27,25 +38,21 @@ app.UseHttpsRedirection();
 
 
 app.MapPost("/api/videos", async (
-    GenerateVideoRequest request, 
-    GenerateVideoService generateVideoService,
-    CancellationToken cancellationToken
+    GenerateVideoRequest request,
+    VideoGenerationOrchestrator orchestrator
     ) =>
 {
 
     try
     {
 
-        var result = await generateVideoService.GenerateAsync(
-            request.Title,
-            cancellationToken
-            );
+        var result = await orchestrator.StartGeneration(request.Title);
 
         return Results.Ok(new GenerateVideoResponse
         {
-            GenerationId = Guid.NewGuid(),
-            Status = "Completed.",
-            Message = result
+            GenerationId = result.GenerationId,
+            Status = result.Status.ToString(),
+            Message = result.Message
         });
 
     }
