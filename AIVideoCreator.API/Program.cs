@@ -69,6 +69,29 @@ app.MapPost("/api/videos", async (
 });
 
 
+app.MapGet("api/videos/{generationId:guid}", async (
+    Guid generationId,
+    GenerationJobService jobService
+    ) =>
+{
+   
+    var job = await jobService.GetJobAsync(generationId);
+
+    if (job == null)
+    {
+        return Results.NotFound();
+    }
+
+    return Results.Ok(new GenerateVideoResponse
+    {
+        GenerationId = job.GenerationId,
+        Status = job.Status.ToString(),
+        Message = job.Message
+    });
+  
+});
+
+
 app.Run();
 
 

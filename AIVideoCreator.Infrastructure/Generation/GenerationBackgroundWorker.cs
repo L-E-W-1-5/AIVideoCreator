@@ -32,9 +32,7 @@ namespace AIVideoCreator.Infrastructure.Generation
             
             while (!stoppingToken.IsCancellationRequested)
             {
-                Guid generationId = await _generationJobQueue.DequeueJobAsync(
-                    stoppingToken
-                    );
+                Guid generationId = await _generationJobQueue.DequeueJobAsync(stoppingToken);
 
                 using var scope = _scopeFactory.CreateScope();
 
@@ -61,22 +59,23 @@ namespace AIVideoCreator.Infrastructure.Generation
 
                     job.Status = GenerationStatus.Completed;
 
-                    job.Message = result;
-                
+                    job.Message = result;  
+                    
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
                     job.Status = GenerationStatus.Cancelled;
 
                     job.Message = "Video generation was cancelled because the application is shutting down.";
+
                 }                                
                 catch(Exception ex)
                 {
                     job.Status = GenerationStatus.Failed;
 
                     job.Message = ex.Message;
-                }              
 
+                }              
 
                 job.CompletedAt = DateTime.UtcNow;
 

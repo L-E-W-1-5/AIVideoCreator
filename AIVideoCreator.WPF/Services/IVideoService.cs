@@ -9,5 +9,10 @@ namespace AIVideoCreator.WPF.Services
             string title,
             CancellationToken cancellationToken
             );
+
+        Task<GenerateVideoResponse?> GetGenerationStatusAsync(
+            Guid generationId,
+            CancellationToken cancellationToken
+            );
     }
 }

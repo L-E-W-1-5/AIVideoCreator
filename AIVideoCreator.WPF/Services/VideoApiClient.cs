@@ -22,7 +22,7 @@ namespace AIVideoCreator.WPF.Services
             CancellationToken cancellationToken
             )
         {
-            var response = await _httpClient.PostAsJsonAsync(
+            using var response = await _httpClient.PostAsJsonAsync(
 
                     "api/videos",
                     new { Title = title },
@@ -42,11 +42,35 @@ namespace AIVideoCreator.WPF.Services
                 );
             }
 
-            var result = await response.Content
-                .ReadFromJsonAsync<GenerateVideoResponse>(cancellationToken);
+            var result = await response.Content.ReadFromJsonAsync<GenerateVideoResponse>(
+                cancellationToken
+            );
 
             return result ?? new GenerateVideoResponse();
 
+        }
+
+
+        public async Task<GenerateVideoResponse?> GetGenerationStatusAsync(
+            Guid generationId,
+            CancellationToken cancellationToken
+            )
+        {
+            using var response = await _httpClient.GetAsync(
+                $"api/videos/{generationId}",
+                cancellationToken
+            );
+
+            if(response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadFromJsonAsync<GenerateVideoResponse>(
+                cancellationToken
+            );
         }
     }
 }

@@ -1,9 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-using System.Collections.ObjectModel;
 using System.Net;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -19,10 +14,6 @@ namespace AIVideoCreator.WPF.ViewModels
     public partial class MainViewModel : ObservableObject
     {
 
-
-        [ObservableProperty]    
-        private string _welcomeMessage = "Welcome to your AI Video Creator";
-
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(GenerateVideoCommand))]
         private string _videoTitle = string.Empty;
@@ -34,33 +25,16 @@ namespace AIVideoCreator.WPF.ViewModels
         [ObservableProperty]
         private GenerationStatus _generationStatus = AIVideoCreator.WPF.Models.GenerationStatus.Idle;
 
+        [ObservableProperty]
+        private string _generationMessage = "Enter a title to get started.";
+
+        [ObservableProperty]
+        private Guid? _generationId;
 
 
-        partial void OnVideoTitleChanged(string value)
-        {
-            WelcomeMessage = string.IsNullOrWhiteSpace(value)
-                ? "Welcome to AI Video Creator"
-                : $"Creating a video about: {value}";
-        }
 
-        public ObservableCollection<Project> Projects { get; set; } =
-        [
-            new Project { Name = "Project 1"},
-            new Project { Name = "Project 2"},
-            new Project { Name = "Project 3"}
-        ];
-
-        public RelayCommand DashboardCommand { get; }
-
-        public RelayCommand AddProjectCommand { get; }
-
-        public RelayCommand RemoveProjectCommand { get; }
-
-        public RelayCommand CancelGenerationCommand { get; }
 
         public AsyncRelayCommand GenerateVideoCommand { get; }
-
-        private int _counter = 1;
 
         private CancellationTokenSource? _generationCancellationTokenSource;
 
@@ -73,26 +47,8 @@ namespace AIVideoCreator.WPF.ViewModels
 
             _videoService = videoService;
 
-            CancelGenerationCommand = new RelayCommand(CancelGeneration);
-
-            DashboardCommand = new RelayCommand(() =>
-            {
-                WelcomeMessage = "Dashboard Clicked!";
-            });
-
-            AddProjectCommand = new RelayCommand(AddProject, CanAddProject);
-
-            RemoveProjectCommand = new RelayCommand(RemoveProject, CanRemoveProject);
-
             GenerateVideoCommand = new AsyncRelayCommand(GenerateVideo, CanGenerateVideo);
 
-        }
-
-
-        private void CancelGeneration()
-        {
-
-            _generationCancellationTokenSource?.Cancel();
         }
 
 
@@ -113,17 +69,17 @@ namespace AIVideoCreator.WPF.ViewModels
                     _generationCancellationTokenSource.Token
                     );
 
-                WelcomeMessage = $"ID: {result.GenerationId}\n" +
-                                 $"Status: {result.Status}\n" +
-                                 $"Message: {result.Message}";
+                GenerationMessage = result.Message;
 
-                GenerationStatus = GenerationStatus.Completed;
+                GenerationId = result.GenerationId;
+
+                await PollGenerationStatus();
 
             }
             catch (OperationCanceledException)
             {
 
-                WelcomeMessage = "Video generation was cancelled.";
+                GenerationMessage = "Stopped waiting for the generation result.";
 
                 GenerationStatus = GenerationStatus.Cancelled;
 
@@ -133,15 +89,15 @@ namespace AIVideoCreator.WPF.ViewModels
 
                 if(ex.StatusCode == HttpStatusCode.BadRequest)
                 {
-                    WelcomeMessage = $"Invalid request: {ex.Message}";
+                    GenerationMessage = $"Invalid request: {ex.Message}";
                 }
                 else if (ex.StatusCode == HttpStatusCode.InternalServerError)
                 {
-                    WelcomeMessage = $"Something went wrong on the server. Please try again later";
+                    GenerationMessage = $"Something went wrong on the server. Please try again later";
                 }
                 else
                 {
-                    WelcomeMessage = $"Error: {ex.Message}";
+                    GenerationMessage = $"Error: {ex.Message}";
                 }
 
                 GenerationStatus = GenerationStatus.Failed;
@@ -150,7 +106,7 @@ namespace AIVideoCreator.WPF.ViewModels
             finally
             {
 
-                _generationCancellationTokenSource.Dispose();
+                _generationCancellationTokenSource?.Dispose();
 
                 _generationCancellationTokenSource = null;
 
@@ -169,43 +125,71 @@ namespace AIVideoCreator.WPF.ViewModels
         }
 
 
-        private void RemoveProject()
+        private async Task PollGenerationStatus()
         {
+            if(GenerationId == null)
+            {
+                return;
+            }
 
-            Projects.RemoveAt(Projects.Count - 1);
+            var cancellationToken = _generationCancellationTokenSource!.Token;
 
-            _counter--;
 
-            AddProjectCommand.NotifyCanExecuteChanged();
+            while(GenerationStatus == GenerationStatus.Generating)
+            {
 
-            RemoveProjectCommand.NotifyCanExecuteChanged();
+                var result = await _videoService.GetGenerationStatusAsync(
+                GenerationId.Value,
+                cancellationToken
+                );
+
+                if (result == null)
+                {
+                    GenerationStatus = GenerationStatus.Failed;
+                    GenerationMessage = "Could not find the generation job.";
+                    return;
+                }
+
+                GenerationMessage = result.Message;
+
+                AssignGenerationStatus(result.Status);
+
+                if (GenerationStatus == GenerationStatus.Generating)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+                }
+            }
+
+            
         }
 
 
-        private bool CanRemoveProject()
+        private void AssignGenerationStatus(string status)
         {
+            switch (status)
+            {
+                case "Pending":
+                case "Processing":
+                    GenerationStatus = GenerationStatus.Generating;
+                    break;
 
-            return Projects.Count > 0;
-        }
+                case "Completed":
+                    GenerationStatus = GenerationStatus.Completed;
+                    break;
 
+                case "Failed":
+                    GenerationStatus = GenerationStatus.Failed;
+                    break;
 
-        private void AddProject()
-        {
+                case "Cancelled":
+                    GenerationStatus = GenerationStatus.Cancelled;
+                    break;
 
-            Projects.Add(new Project { Name = $"New Project {_counter}" });
-
-            _counter++;
-
-            AddProjectCommand.NotifyCanExecuteChanged();
-
-            RemoveProjectCommand.NotifyCanExecuteChanged();
-        }
-
-
-        private bool CanAddProject()
-        {
-
-            return Projects.Count < 7;
+                default:
+                    GenerationStatus = GenerationStatus.Failed;
+                    GenerationMessage = $"Unknown generation status: {status}";
+                    break;
+            }
         }
     
     }
