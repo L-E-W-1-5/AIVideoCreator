@@ -61,10 +61,6 @@ namespace AIVideoCreator.WPF.Services
                 cancellationToken
             );
 
-            if(response.StatusCode == System.Net.HttpStatusCode.NotFound)
-            {
-                return null;
-            }
 
             response.EnsureSuccessStatusCode();
 

@@ -138,15 +138,61 @@ namespace AIVideoCreator.WPF.ViewModels
             while(GenerationStatus == GenerationStatus.Generating)
             {
 
-                var result = await _videoService.GetGenerationStatusAsync(
-                GenerationId.Value,
-                cancellationToken
-                );
+                AIVideoCreator.WPF.Models.GenerateVideoResponse? result = null;
 
-                if (result == null)
+                int maxRetries = 3;
+
+                int retries = 0;
+
+
+                while (retries < maxRetries && result == null)
+                {
+
+                    try
+                    {
+                        retries++;
+
+                        result = await _videoService.GetGenerationStatusAsync(
+                        GenerationId.Value,
+                        cancellationToken
+                        );
+
+                        if(result == null && retries < maxRetries)
+                        {
+
+                            await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+                        }
+
+                    }
+                    catch (HttpRequestException ex)
+                    {
+
+                        if (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+                        {
+                            GenerationStatus = GenerationStatus.Failed;
+
+                            GenerationMessage = "Could not find the generation job.";
+
+                            return;
+                        }
+
+                        if (retries >= maxRetries)
+                        {
+                            throw;
+                        }
+
+                        await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
+                
+                    }            
+
+                }
+
+                if(result == null)
                 {
                     GenerationStatus = GenerationStatus.Failed;
-                    GenerationMessage = "Could not find the generation job.";
+
+                    GenerationMessage = "The API returned a null response";
+
                     return;
                 }
 
@@ -191,6 +237,12 @@ namespace AIVideoCreator.WPF.ViewModels
                     break;
             }
         }
-    
+
+
+        
+
+
+        
+
     }
 }
