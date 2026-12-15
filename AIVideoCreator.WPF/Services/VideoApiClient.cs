@@ -1,8 +1,10 @@
 ﻿using System;
+using System.CodeDom;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text;
+using AIVideoCreator.Contracts;
 using AIVideoCreator.WPF.Models;
 
 namespace AIVideoCreator.WPF.Services
@@ -17,15 +19,15 @@ namespace AIVideoCreator.WPF.Services
             _httpClient = httpClient;
         }
 
-        public async Task<GenerateVideoResponse> GenerateVideoAsync(
-            string title,
+        public async Task<GenerateVideoResponse> GenerateScriptAsync(
+            GenerateScriptRequest request,
             CancellationToken cancellationToken
             )
         {
             using var response = await _httpClient.PostAsJsonAsync(
 
                     "api/videos",
-                    new { Title = title },
+                    request,
                     cancellationToken
             );
 
@@ -46,12 +48,14 @@ namespace AIVideoCreator.WPF.Services
                 cancellationToken
             );
 
-            return result ?? new GenerateVideoResponse();
+            return result ?? throw new HttpRequestException(
+                "The API returned an empty response."
+            );
 
         }
 
 
-        public async Task<GenerateVideoResponse?> GetGenerationStatusAsync(
+        public async Task<GenerateVideoResponse> GetGenerationStatusAsync(
             Guid generationId,
             CancellationToken cancellationToken
             )
@@ -66,7 +70,9 @@ namespace AIVideoCreator.WPF.Services
 
             return await response.Content.ReadFromJsonAsync<GenerateVideoResponse>(
                 cancellationToken
-            );
+            ) ?? throw new HttpRequestException(
+                "The API returned an empty generation status."
+                );
         }
     }
 }

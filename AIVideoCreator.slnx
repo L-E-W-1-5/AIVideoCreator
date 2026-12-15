@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="AIVideoCreator.API/AIVideoCreator.API.csproj" />
+  <Project Path="AIVideoCreator.Contracts/AIVideoCreator.Contracts.csproj" Id="eb9ba86c-fad4-4f51-bd7c-e40499c7ce0d" />
   <Project Path="AIVideoCreator.Infrastructure/AIVideoCreator.Infrastructure.csproj" />
   <Project Path="AIVideoCreator.WPF/AIVideoCreator.WPF.csproj" />
   <Project Path="AIVideoCreatorCore/AIVideoCreator.Core.csproj" />

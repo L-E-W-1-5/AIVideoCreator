@@ -1,11 +1,11 @@
-﻿using System.Configuration;
-using System.Data;
+﻿using System;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using AIVideoCreator.WPF.Views;
 using AIVideoCreator.WPF.Services;
 using AIVideoCreator.WPF.ViewModels;
+using System.Threading.Tasks;
 
 namespace AIVideoCreator.WPF
 {

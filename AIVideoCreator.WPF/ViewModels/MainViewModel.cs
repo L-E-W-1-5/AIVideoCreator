@@ -5,6 +5,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using AIVideoCreator.WPF.Models;
 using AIVideoCreator.WPF.Services;
 using System.Net.Http;
+using System.Collections.Generic;
+using AIVideoCreator.Contracts;
 
 
 namespace AIVideoCreator.WPF.ViewModels
@@ -15,11 +17,73 @@ namespace AIVideoCreator.WPF.ViewModels
     {
 
         [ObservableProperty]
-        [NotifyCanExecuteChangedFor(nameof(GenerateVideoCommand))]
+        [NotifyCanExecuteChangedFor(nameof(GenerateScriptCommand))]
         private string _videoTitle = string.Empty;
 
         [ObservableProperty]
-        [NotifyCanExecuteChangedFor(nameof(GenerateVideoCommand))]
+        [NotifyCanExecuteChangedFor(nameof(GenerateScriptCommand))]
+        private string _topic = string.Empty;
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(GenerateScriptCommand))]
+        private string _description = string.Empty;
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(GenerateScriptCommand))]
+        private string _selectedDuration = "2 minutes";
+
+        public List<string> DurationOptions { get; } =
+        [
+            "30 seconds",
+            "1 minute",
+            "2 minutes",
+            "3 minutes",
+            "5 minutes"
+        ];
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(GenerateScriptCommand))]
+        private string _selectedVisualStyle = "Cinematic";
+
+        public List<string> VisualStyleOptions { get; } =
+        [
+            "Realistic",
+            "Cinematic",
+            "Animated",
+            "Cartoon",
+            "Documentary",
+            "3D Render"
+        ];
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(GenerateScriptCommand))]
+        private string _selectedNarrationLanguage = "English";
+
+        public List<string> NarrationLanguageOptions { get; } =
+        [
+            "English",
+            "Spanish",
+            "French",
+            "German",
+            "Italian",
+            "Polish",
+            "Portuguese"
+        ];
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(GenerateScriptCommand))]
+        private string _selectedNarrationVoice = "Male-Natural";
+
+        public List<string> NarrationVoiceOptions { get; } =
+        [
+            "Male-Natural",
+            "Male-Energetic",
+            "Female-Natural",
+            "Female-Energetic"
+        ];
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(GenerateScriptCommand))]
         private bool _isGenerating;
 
         [ObservableProperty]
@@ -34,7 +98,7 @@ namespace AIVideoCreator.WPF.ViewModels
 
 
 
-        public AsyncRelayCommand GenerateVideoCommand { get; }
+        public AsyncRelayCommand GenerateScriptCommand { get; }
 
         private CancellationTokenSource? _generationCancellationTokenSource;
 
@@ -47,13 +111,43 @@ namespace AIVideoCreator.WPF.ViewModels
 
             _videoService = videoService;
 
-            GenerateVideoCommand = new AsyncRelayCommand(GenerateVideo, CanGenerateVideo);
+            GenerateScriptCommand = new AsyncRelayCommand(GenerateScript, CanGenerateScript);
 
         }
 
 
-        private async Task GenerateVideo()
+        private bool CanGenerateScript()
         {
+
+            return 
+                !string.IsNullOrWhiteSpace(VideoTitle) &&
+                !string.IsNullOrWhiteSpace(Topic) &&
+                !string.IsNullOrWhiteSpace(Description) &&
+                !string.IsNullOrWhiteSpace(SelectedDuration) &&
+                !string.IsNullOrWhiteSpace(SelectedVisualStyle) &&
+                !string.IsNullOrWhiteSpace(SelectedNarrationLanguage) &&
+                !string.IsNullOrWhiteSpace(SelectedNarrationVoice) &&
+                !IsGenerating;
+        }
+
+
+        /// <summary>
+        /// Starts video generation and polls for the generation result.
+        /// </summary>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        private async Task GenerateScript()
+        {
+
+            var request = new GenerateScriptRequest
+            {
+                Title = VideoTitle,
+                Topic = Topic,
+                Description = Description,
+                Duration = SelectedDuration,
+                VisualStyle = SelectedVisualStyle,
+                NarrationLanguage = SelectedNarrationLanguage,
+                NarrationVoice = SelectedNarrationVoice
+            };
 
             _generationCancellationTokenSource = new CancellationTokenSource();
 
@@ -64,8 +158,8 @@ namespace AIVideoCreator.WPF.ViewModels
             try
             {
 
-                var result = await _videoService.GenerateVideoAsync(
-                    VideoTitle,
+                var result = await _videoService.GenerateScriptAsync(
+                    request,
                     _generationCancellationTokenSource.Token
                     );
 
@@ -87,7 +181,7 @@ namespace AIVideoCreator.WPF.ViewModels
             catch (HttpRequestException ex)
             {
 
-                if(ex.StatusCode == HttpStatusCode.BadRequest)
+                if (ex.StatusCode == HttpStatusCode.BadRequest)
                 {
                     GenerationMessage = $"Invalid request: {ex.Message}";
                 }
@@ -117,17 +211,14 @@ namespace AIVideoCreator.WPF.ViewModels
         }
 
 
-        private bool CanGenerateVideo()
-        {
-
-            return !string.IsNullOrWhiteSpace(VideoTitle)
-                && !IsGenerating;
-        }
-
-
+        /// <summary>
+        /// Polls the generation service until the generation completes or fails.
+        /// </summary>
+        /// <returns>A task that represents the asynchronous polling operation.</returns>
+        /// <exception cref="HttpRequestException">Thrown when the generation job cannot be found or the status cannot be retrieved after multiple attempts.</exception>
         private async Task PollGenerationStatus()
         {
-            if(GenerationId == null)
+            if (GenerationId == null)
             {
                 return;
             }
@@ -135,7 +226,7 @@ namespace AIVideoCreator.WPF.ViewModels
             var cancellationToken = _generationCancellationTokenSource!.Token;
 
 
-            while(GenerationStatus == GenerationStatus.Generating)
+            while (GenerationStatus == GenerationStatus.Generating)
             {
 
                 AIVideoCreator.WPF.Models.GenerateVideoResponse? result = null;
@@ -157,17 +248,11 @@ namespace AIVideoCreator.WPF.ViewModels
                         cancellationToken
                         );
 
-                        if(result == null && retries < maxRetries)
-                        {
-
-                            await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
-                        }
-
                     }
                     catch (HttpRequestException ex)
                     {
 
-                        if (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+                        if (ex.StatusCode == HttpStatusCode.NotFound)
                         {
                             GenerationStatus = GenerationStatus.Failed;
 
@@ -181,19 +266,19 @@ namespace AIVideoCreator.WPF.ViewModels
                             throw;
                         }
 
+                        Console.WriteLine($"exception caught: {ex.Message}. Retries: {retries}/{maxRetries}.");
+
                         await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
-                
-                    }            
+
+                    }
 
                 }
 
-                if(result == null)
+                if (result == null)
                 {
-                    GenerationStatus = GenerationStatus.Failed;
-
-                    GenerationMessage = "The API returned a null response";
-
-                    return;
+                    throw new HttpRequestException(
+                        "Unable to retrieve the generation status after multiple attempts."
+                    );
                 }
 
                 GenerationMessage = result.Message;
@@ -204,12 +289,17 @@ namespace AIVideoCreator.WPF.ViewModels
                 {
                     await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
                 }
-            }
 
-            
+            }
         }
 
 
+        /// <summary>
+        /// Maps a generation status string to the corresponding generation status.
+        /// </summary>
+        /// <remarks>Unrecognized status values set the generation status to failed and record an
+        /// unknown-status message.</remarks>
+        /// <param name="status">The generation status string to assign.</param>
         private void AssignGenerationStatus(string status)
         {
             switch (status)
@@ -236,13 +326,7 @@ namespace AIVideoCreator.WPF.ViewModels
                     GenerationMessage = $"Unknown generation status: {status}";
                     break;
             }
-        }
-
-
-        
-
-
-        
+        }  
 
     }
 }

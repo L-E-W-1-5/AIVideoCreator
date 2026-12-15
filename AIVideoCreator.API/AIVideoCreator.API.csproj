@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\AIVideoCreator.Contracts\AIVideoCreator.Contracts.csproj" />
     <ProjectReference Include="..\AIVideoCreator.Infrastructure\AIVideoCreator.Infrastructure.csproj" />
     <ProjectReference Include="..\AIVideoCreatorCore\AIVideoCreator.Core.csproj" />
   </ItemGroup>
