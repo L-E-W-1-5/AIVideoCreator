@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Reflection.Metadata;
 using System.Text;
+using AIVideoCreator.Core.Models;
 using Microsoft.Extensions.Logging;
 
 namespace AIVideoCreator.Core.Videos
@@ -22,17 +24,18 @@ namespace AIVideoCreator.Core.Videos
             _logger = logger;
         }
 
+
         public async Task<string> GenerateAsync(
-            string title,
+            VideoProject project,
             CancellationToken cancellationToken
             )
         {
 
-            if (string.IsNullOrWhiteSpace(title))
+            if (string.IsNullOrWhiteSpace(project.Title))
             {
                 throw new ArgumentException(
                     "A video title is required.",
-                    nameof(title)
+                    nameof(project.Title)
                     );
             }
 
@@ -40,7 +43,7 @@ namespace AIVideoCreator.Core.Videos
 
             _logger.LogInformation(
                 "Starting video generation for title: {Title}",
-                title
+                project.Title
                 );
 
             string result;
@@ -48,13 +51,13 @@ namespace AIVideoCreator.Core.Videos
             try
             {
                 result = await _videoGenerator.GenerateAsync(
-                    title,
+                    project,
                     cancellationToken
                     );
 
                 _logger.LogInformation(
                     "Video generation completed for title: {Title}",
-                    title
+                    project.Title
                     );
 
                 return result;
@@ -64,7 +67,7 @@ namespace AIVideoCreator.Core.Videos
             {
                 _logger.LogInformation(
                     "Video generation cancelled for title: {Title}",
-                    title
+                    project.Title
                     );
 
                 throw;
@@ -74,7 +77,7 @@ namespace AIVideoCreator.Core.Videos
                 _logger.LogError(
                     ex,
                     "Video generation failed for title: {Title}",
-                    title
+                    project.Title
                     );
 
                 throw;

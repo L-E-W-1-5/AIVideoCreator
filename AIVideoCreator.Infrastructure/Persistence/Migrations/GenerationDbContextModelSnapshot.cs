@@ -49,6 +49,53 @@ namespace AIVideoCreator.Infrastructure.Persistence.Migrations
 
                     b.ToTable("GenerationJobs");
                 });
+
+            modelBuilder.Entity("AIVideoCreator.Core.Models.VideoProject", b =>
+                {
+                    b.Property<Guid>("GenerationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Duration")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NarrationLanguage")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NarrationVoice")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("VisualStyle")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("GenerationId");
+
+                    b.ToTable("VideoProjects");
+                });
+
+            modelBuilder.Entity("AIVideoCreator.Core.Models.VideoProject", b =>
+                {
+                    b.HasOne("AIVideoCreator.Core.Models.GenerationJob", null)
+                        .WithOne()
+                        .HasForeignKey("AIVideoCreator.Core.Models.VideoProject", "GenerationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }

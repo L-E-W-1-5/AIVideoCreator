@@ -118,6 +118,28 @@ namespace AIVideoCreator.WPF.ViewModels
 
         private bool CanGenerateScript()
         {
+            if(string.IsNullOrWhiteSpace(VideoTitle) && string.IsNullOrWhiteSpace(Topic) && string.IsNullOrWhiteSpace(Description))
+            {
+                GenerationMessage = "Fill in the script generation form to continue to script generation";
+            }
+            else if (string.IsNullOrWhiteSpace(VideoTitle))
+            {
+                GenerationMessage = "A title must be entered to continue to script generation";
+            }
+
+            else if (string.IsNullOrWhiteSpace(Topic))
+            {
+                GenerationMessage = "A topic must be entered to continue to script generation";
+            }
+            else if (string.IsNullOrWhiteSpace(Description))
+            {
+                GenerationMessage = "A description must be entered to continue to script generation";
+            }
+            else
+            {
+                GenerationMessage = "A script can now be generated";
+            }
+
 
             return 
                 !string.IsNullOrWhiteSpace(VideoTitle) &&

@@ -24,6 +24,8 @@ namespace AIVideoCreator.Infrastructure
 
             services.AddScoped<IGenerationJobRepository, GenerationJobRepository>();
 
+            services.AddScoped<IVideoProjectRepository, VideoProjectRepository>(); 
+
             services.AddSingleton<IGenerationJobQueue, InMemoryGenerationJobQueue>();
 
             services.AddHostedService<GenerationBackgroundWorker>();
